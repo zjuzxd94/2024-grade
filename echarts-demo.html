@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>成绩趋势 ECharts 样例</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --line: #d9dee7;
+      --text: #1e293b;
+      --muted: #64748b;
+      --blue: #2563eb;
+      --green: #16a34a;
+      --red: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 160px 180px 160px 1fr auto;
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    select,
+    button {
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--panel);
+      color: var(--text);
+      font: inherit;
+    }
+
+    select {
+      padding: 0 10px;
+    }
+
+    .segmented {
+      display: inline-grid;
+      grid-auto-flow: column;
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #eef2f7;
+    }
+
+    .segmented button {
+      min-width: 76px;
+      height: 30px;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .segmented button.active {
+      background: var(--panel);
+      color: var(--blue);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .meta {
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      color: var(--muted);
+      align-items: center;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .chart {
+      height: 520px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--line);
+    }
+
+    .stat {
+      padding: 14px 18px;
+      border-right: 1px solid var(--line);
+    }
+
+    .stat:last-child {
+      border-right: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 2px;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 820px) {
+      .shell {
+        padding: 14px;
+      }
+
+      .toolbar {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .toolbar .segmented {
+        grid-column: span 2;
+      }
+
+      .panel-head {
+        display: block;
+      }
+
+      .legend {
+        margin-top: 10px;
+      }
+
+      .chart {
+        height: 420px;
+      }
+
+      .stats {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="toolbar" aria-label="筛选">
+      <label>
+        班级
+        <select>
+          <option>甲2</option>
+          <option>A4</option>
+          <option>A10</option>
+        </select>
+      </label>
+      <label>
+        学生
+        <select>
+          <option>杨湛钰</option>
+          <option>邵子桓</option>
+          <option>周瑞璂</option>
+        </select>
+      </label>
+      <label>
+        科目
+        <select id="subject">
+          <option value="总分">总分</option>
+          <option value="化学">化学</option>
+          <option value="生物">生物</option>
+          <option value="政治">政治</option>
+          <option value="地理">地理</option>
+        </select>
+      </label>
+      <div class="segmented" aria-label="纵轴指标">
+        <button id="scoreBtn" class="active" type="button">成绩</button>
+        <button id="rankBtn" type="button">排名</button>
+      </div>
+      <div class="segmented" aria-label="分数口径">
+        <button id="rawBtn" type="button">原始分</button>
+        <button id="assignedBtn" class="active" type="button">赋分</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="title" id="chartTitle">杨湛钰 · 总分趋势</div>
+          <div class="meta" id="chartMeta">按最新班级归属追踪，缺考点用红色空心圆标记</div>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background: var(--blue)"></i>学生</span>
+          <span><i class="dot" style="background: var(--green)"></i>班级平均</span>
+          <span><i class="dot" style="border: 2px solid var(--red)"></i>缺考/未出现</span>
+        </div>
+      </div>
+      <div id="chart" class="chart"></div>
+      <div class="stats">
+        <div class="stat"><b id="latestValue">612.5</b><span>最近一次</span></div>
+        <div class="stat"><b id="bestValue">635.0</b><span>最高点</span></div>
+        <div class="stat"><b id="rankValue">87.2%</b><span>最近排名百分比</span></div>
+        <div class="stat"><b id="missingValue">1</b><span>缺考/未出现次数</span></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const exams = [
+      "2024-10-11",
+      "2024-11-21",
+      "2025-03-29",
+      "2025-05-13",
+      "2025-07-15",
+      "2025-10-10",
+      "2025-11-17",
+      "2026-01-12",
+      "2026-04-07",
+      "2026-05-16"
+    ];
+
+    const data = {
+      "总分": {
+        assigned: [588, 604, 621.5, 0, 635, 618, 622, 611.5, 626, 612.5],
+        raw: [588, 604, 621.5, 0, 602, 589, 597, 584.5, 594, 586.5],
+        classAvgAssigned: [531, 548, 552, 545, 558, 549, 555, 546, 553, 547],
+        classAvgRaw: [531, 548, 552, 545, 526, 521, 528, 520, 527, 519],
+        rankPercent: [0.81, 0.84, 0.86, null, 0.89, 0.86, 0.87, 0.85, 0.88, 0.872],
+        classRankPercent: [0.61, 0.63, 0.64, 0.62, 0.66, 0.64, 0.65, 0.63, 0.65, 0.64],
+        absent: [false, false, false, true, false, false, false, false, false, false]
+      },
+      "化学": {
+        assigned: [79, 82, 85, 78, 91, 88, 90, 84, 89, 87],
+        raw: [79, 82, 85, 78, 84, 80, 83, 76, 81, 79],
+        classAvgAssigned: [66, 68, 69, 67, 72, 70, 71, 69, 70, 69],
+        classAvgRaw: [66, 68, 69, 67, 65, 63, 64, 62, 63, 62],
+        rankPercent: [0.76, 0.79, 0.82, 0.74, 0.88, 0.84, 0.86, 0.80, 0.85, 0.83],
+        classRankPercent: [0.58, 0.60, 0.61, 0.58, 0.64, 0.62, 0.63, 0.60, 0.62, 0.61],
+        absent: Array(10).fill(false)
+      },
+      "生物": {
+        assigned: [74, 77, 80, 76, 87, 84, 85, 82, 86, 83],
+        raw: [74, 77, 80, 76, 78, 74, 75, 73, 77, 72],
+        classAvgAssigned: [65, 66, 68, 66, 71, 69, 70, 68, 70, 68],
+        classAvgRaw: [65, 66, 68, 66, 63, 61, 62, 60, 62, 59],
+        rankPercent: [0.70, 0.73, 0.77, 0.72, 0.84, 0.80, 0.81, 0.78, 0.82, 0.79],
+        classRankPercent: [0.56, 0.57, 0.60, 0.57, 0.62, 0.60, 0.61, 0.59, 0.61, 0.59],
+        absent: Array(10).fill(false)
+      },
+      "政治": {
+        assigned: [0, 0, 0, 0, 76, 74, 78, 75, 79, 77],
+        raw: [0, 0, 0, 0, 68, 66, 69, 65, 70, 67],
+        classAvgAssigned: [null, null, null, null, 70, 69, 70, 68, 71, 69],
+        classAvgRaw: [null, null, null, null, 62, 61, 62, 60, 63, 61],
+        rankPercent: [null, null, null, null, 0.68, 0.64, 0.70, 0.66, 0.71, 0.69],
+        classRankPercent: [null, null, null, null, 0.60, 0.59, 0.60, 0.58, 0.61, 0.59],
+        absent: [true, true, true, true, false, false, false, false, false, false]
+      },
+      "地理": {
+        assigned: [0, 0, 0, 0, 81, 79, 82, 80, 83, 78],
+        raw: [0, 0, 0, 0, 72, 69, 73, 70, 74, 68],
+        classAvgAssigned: [null, null, null, null, 73, 71, 72, 70, 72, 70],
+        classAvgRaw: [null, null, null, null, 64, 62, 63, 61, 63, 61],
+        rankPercent: [null, null, null, null, 0.77, 0.73, 0.78, 0.75, 0.79, 0.72],
+        classRankPercent: [null, null, null, null, 0.61, 0.59, 0.60, 0.58, 0.60, 0.58],
+        absent: [true, true, true, true, false, false, false, false, false, false]
+      }
+    };
+
+    const chart = echarts.init(document.getElementById("chart"));
+    let metric = "score";
+    let scoreKind = "assigned";
+
+    const subjectSelect = document.getElementById("subject");
+    const scoreBtn = document.getElementById("scoreBtn");
+    const rankBtn = document.getElementById("rankBtn");
+    const rawBtn = document.getElementById("rawBtn");
+    const assignedBtn = document.getElementById("assignedBtn");
+
+    function setActive(group, active) {
+      group.forEach((button) => button.classList.toggle("active", button === active));
+    }
+
+    function seriesWithAbsent(values, absent) {
+      return values.map((value, index) => {
+        if (absent[index]) {
+          return {
+            value: metric === "score" ? 0 : null,
+            itemStyle: { color: "#fff", borderColor: "#dc2626", borderWidth: 3 },
+            symbol: "circle",
+            symbolSize: 12
+          };
+        }
+        return value;
+      });
+    }
+
+    function render() {
+      const subject = subjectSelect.value;
+      const pack = data[subject];
+      const valueKey = scoreKind;
+      const avgKey = scoreKind === "assigned" ? "classAvgAssigned" : "classAvgRaw";
+      const studentValues = metric === "score" ? pack[valueKey] : pack.rankPercent.map((value) => value == null ? null : +(value * 100).toFixed(1));
+      const classValues = metric === "score" ? pack[avgKey] : pack.classRankPercent.map((value) => value == null ? null : +(value * 100).toFixed(1));
+      const latest = studentValues.filter((value) => value != null).at(-1);
+      const best = Math.max(...studentValues.filter((value) => value != null));
+      const latestRank = pack.rankPercent.filter((value) => value != null).at(-1);
+
+      document.getElementById("chartTitle").textContent = `杨湛钰 · ${subject}${metric === "score" ? "成绩" : "排名百分比"}趋势`;
+      document.getElementById("chartMeta").textContent = metric === "score"
+        ? `${scoreKind === "assigned" ? "赋分" : "原始分"}口径，缺考/未出现点用红色空心圆标记`
+        : "排名百分比按校名计算，直播班未参加时分母补 80 人";
+      document.getElementById("latestValue").textContent = latest == null ? "-" : latest.toFixed(1);
+      document.getElementById("bestValue").textContent = best == null ? "-" : best.toFixed(1);
+      document.getElementById("rankValue").textContent = latestRank == null ? "-" : `${(latestRank * 100).toFixed(1)}%`;
+      document.getElementById("missingValue").textContent = pack.absent.filter(Boolean).length;
+
+      chart.setOption({
+        color: ["#2563eb", "#16a34a"],
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "line" },
+          valueFormatter: (value) => {
+            if (value == null) return "无数据";
+            return metric === "score" ? value : `${value}%`;
+          }
+        },
+        grid: { left: 58, right: 26, top: 48, bottom: 58 },
+        xAxis: {
+          type: "category",
+          data: exams,
+          axisLabel: { rotate: 28 }
+        },
+        yAxis: {
+          type: "value",
+          min: metric === "score" ? null : 0,
+          max: metric === "score" ? null : 100,
+          axisLabel: {
+            formatter: metric === "score" ? "{value}" : "{value}%"
+          },
+          splitLine: { lineStyle: { color: "#e8edf4" } }
+        },
+        series: [
+          {
+            name: "学生",
+            type: "line",
+            smooth: true,
+            symbolSize: 8,
+            connectNulls: false,
+            lineStyle: { width: 3 },
+            data: seriesWithAbsent(studentValues, pack.absent),
+            markArea: {
+              silent: true,
+              itemStyle: { color: "rgba(37, 99, 235, 0.06)" },
+              data: [[{ xAxis: "2025-07-15", name: "分科后" }, { xAxis: "2026-05-16" }]]
+            }
+          },
+          {
+            name: "班级平均",
+            type: "line",
+            smooth: true,
+            symbolSize: 7,
+            lineStyle: { width: 2, type: "dashed" },
+            data: classValues
+          }
+        ]
+      });
+    }
+
+    scoreBtn.addEventListener("click", () => {
+      metric = "score";
+      setActive([scoreBtn, rankBtn], scoreBtn);
+      render();
+    });
+
+    rankBtn.addEventListener("click", () => {
+      metric = "rank";
+      setActive([scoreBtn, rankBtn], rankBtn);
+      render();
+    });
+
+    rawBtn.addEventListener("click", () => {
+      scoreKind = "raw";
+      setActive([rawBtn, assignedBtn], rawBtn);
+      render();
+    });
+
+    assignedBtn.addEventListener("click", () => {
+      scoreKind = "assigned";
+      setActive([rawBtn, assignedBtn], assignedBtn);
+      render();
+    });
+
+    subjectSelect.addEventListener("change", render);
+    window.addEventListener("resize", () => chart.resize());
+    render();
+  </script>
+</body>
+</html>

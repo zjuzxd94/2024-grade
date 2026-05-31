@@ -1,0 +1,83 @@
+{% load static %}
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>秦安一中2024级历次考试成绩</title>
+    <link rel="stylesheet" href="{% static 'dashboard/app.css' %}">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="toolbar" aria-label="筛选条件">
+        <div class="brand">
+          <h1>秦安一中2024级历次考试成绩</h1>
+          <p id="data-note">读取中...</p>
+        </div>
+
+        <label>
+          <span>班级</span>
+          <select id="class-select"></select>
+        </label>
+        <label>
+          <span>学生</span>
+          <select id="student-select"></select>
+        </label>
+        <label>
+          <span>科目</span>
+          <select id="subject-select"></select>
+        </label>
+
+        <div class="segmented" role="group" aria-label="指标">
+          <button class="active" data-metric="score" type="button">成绩</button>
+          <button data-metric="rank" type="button">排名百分比</button>
+        </div>
+
+        <div class="segmented" id="score-type-group" role="group" aria-label="分数类型">
+          <button class="active" data-score-type="assigned" type="button">赋分</button>
+          <button data-score-type="raw" type="button">原始分</button>
+        </div>
+      </section>
+
+      <section class="stats" aria-label="摘要">
+        <article>
+          <span>最新考试</span>
+          <strong id="latest-value">-</strong>
+          <div id="latest-subjects" class="latest-subjects"></div>
+        </article>
+        <article>
+          <span>最好表现</span>
+          <strong id="best-value" class="best-value">-</strong>
+        </article>
+        <article>
+          <span>缺考/无记录</span>
+          <strong id="missing-value">-</strong>
+        </article>
+        <article>
+          <span>直播班修正</span>
+          <strong id="live-value">-</strong>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="chart-head">
+          <div>
+            <h2 id="chart-title">成绩趋势</h2>
+            <p id="chart-subtitle"></p>
+          </div>
+          <div class="legend">
+            <span><i class="line student"></i>学生</span>
+            <span><i class="line class"></i>班级平均</span>
+            <span><i class="dot absent"></i>缺考/无记录</span>
+          </div>
+        </div>
+        <div id="chart"></div>
+      </section>
+    </main>
+      <footer class="site-footer">
+        <span>Copyright © 2026 趙さん</span>
+      </footer>
+    <script src="{% static 'dashboard/app.js' %}"></script>
+  </body>
+</html>
